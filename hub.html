@@ -24,6 +24,7 @@
     <div class="menu-wrap">
       <button type="button" class="ibtn sm" id="btnMenu" aria-haspopup="true" aria-expanded="false" aria-controls="menu" data-i-aria="menu"></button>
       <div class="menu" id="menu" hidden>
+        <button type="button" data-act="data" data-i="data"></button>
         <button type="button" data-act="save" data-i="save"></button>
         <button type="button" data-act="load" data-i="load"></button>
         <button type="button" data-act="out" class="danger" data-i="out"></button>
@@ -33,19 +34,9 @@
 </header>
 
 <main class="wrap">
-  <h1 class="h-mod cursor" data-i="modules"></h1>
-  <div class="tiles" id="tiles"></div>
-
-  <section class="data" aria-labelledby="dataH">
-    <h2 id="dataH" data-i="data"></h2>
-    <div id="dataBody"></div>
-    <div class="row2">
-      <button type="button" class="btn" id="save" data-i="save"></button>
-      <button type="button" class="btn" id="load" data-i="load"></button>
-    </div>
-  </section>
+  <h1 class="sr-only" data-i="modules"></h1>
+  <nav class="apps" id="apps" data-i-aria="modules"></nav>
 </main>
-<footer class="foot"><span data-i="footer"></span> · <span id="dev"></span></footer>
 
 <input type="file" id="file" accept=".xlsx,.xlsm,.xls,.ods,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
 <dialog id="dlg" class="dlg"></dialog>

@@ -1,11 +1,13 @@
 /* WSK Toolbox — service worker: the whole app works offline (e.g. at work without Wi-Fi).
    After changing any file, raise VERSION so phones pick up the new files. */
-var VERSION = 'wsk-toolbox-1';
+var VERSION = 'wsk-toolbox-2';
 var FILES = [
   './', './index.html', './hub.html', './manifest.json',
-  './core/theme.css', './core/i18n.js', './core/schema.js', './core/store.js', './core/shell.js', './core/rain.js',
-  './app/login.js', './app/hub.js',
-  './lib/xlsx.full.min.js',
+  './warehouse.html', './training.html', './comms.html', './coffeeshop.html', './budget.html',
+  './core/theme.css', './core/i18n.js', './core/texts.js', './core/schema.js', './core/store.js', './core/shell.js', './core/rain.js',
+  './core/locations.js', './core/barcode.js', './core/locpop.js', './core/module.js', './core/globe.js',
+  './app/login.js', './app/hub.js', './app/warehouse.js', './app/training.js', './app/comms.js', './app/coffeeshop.js', './app/budget.js',
+  './lib/xlsx.full.min.js', './lib/qrcode.js',
   './fonts/JetBrainsMono.ttf', './fonts/VT323.ttf',
   './icons/favicon-32.png', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png',
   './icons/icon-maskable-192.png', './icons/icon-maskable-512.png',
