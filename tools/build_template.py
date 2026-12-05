@@ -108,18 +108,26 @@ DEMO = {
         ["LD-0002", "Own transport", "NL-01-WSK", d("2026-12-07"), tm("05:30"), "D4", "50320", "CLI-001", 1],
     ],
     "Tasks": [
-        ["TSK-001", d("2026-12-04"), "D14-001-11", "REPL", "System", None, "USR-001", "FULL", dt("2026-12-04 16:12"), dt("2026-12-04 16:16"), None],
-        ["TSK-002", d("2026-12-04"), "D14-002-11", "REPL", "Picker", "214", "USR-001", "PARTIAL", dt("2026-12-04 16:20"), dt("2026-12-04 16:25"), None],
-        ["TSK-003", d("2026-12-04"), "D15-001-11", "REPL", "System", None, "USR-001", "FULL", dt("2026-12-04 16:31"), dt("2026-12-04 16:34"), None],
-        ["TSK-004", d("2026-12-04"), "D15-002-12", "REPL", "Picker", "187", "USR-001", "NOTDONE", dt("2026-12-04 16:40"), dt("2026-12-04 16:41"), "Bulk pallet blocked"],
-        ["TSK-005", d("2026-12-04"), "D14-001-12", "REPL", "System", None, "USR-001", "FULL", dt("2026-12-04 17:02"), dt("2026-12-04 17:06"), None],
-        ["TSK-006", d("2026-12-04"), "D15-001-12", "REPL", "Picker", "214", "USR-001", "FULL", dt("2026-12-04 17:10"), dt("2026-12-04 17:13"), None],
+        dict(TaskID="TSK-001", ShiftDay=d("2026-12-04"), Week="2026-W49", Day="Friday", Origin="SECTOR", RackID="D14", Type="REPL", Source="System", UserID="USR-001", Status="DONE", Start=dt("2026-12-04 16:12"), End=dt("2026-12-04 16:16")),
+        dict(TaskID="TSK-002", ShiftDay=d("2026-12-04"), Week="2026-W49", Day="Friday", Origin="SECTOR", RackID="D14", Type="REPL", Source="Picker", UserID="USR-001", Status="PARTIAL", Start=dt("2026-12-04 16:20"), End=dt("2026-12-04 16:25")),
+        dict(TaskID="TSK-003", ShiftDay=d("2026-12-04"), Week="2026-W49", Day="Friday", Origin="SECTOR", RackID="D15", Type="REPL", Source="System", UserID="USR-001", Status="DONE", Start=dt("2026-12-04 16:31"), End=dt("2026-12-04 16:34")),
+        dict(TaskID="TSK-004", ShiftDay=d("2026-12-04"), Week="2026-W49", Day="Friday", Origin="COMMS", RackID="D15", LocationID="D15-002-12", Type="REPL", Source="Picker", PickerNo="Demo", RequestedBy="USR-001", UserID="USR-001", Status="NOTDONE", Qty=6, Posted=dt("2026-12-04 16:38"), Start=dt("2026-12-04 16:40"), End=dt("2026-12-04 16:41"), Resets=0, Note="Bulk pallet blocked"),
+        dict(TaskID="TSK-005", ShiftDay=d("2026-12-04"), Week="2026-W49", Day="Friday", Origin="COMMS", RackID="D14", LocationID="D14-001-12", Type="REPL", Source="Picker", PickerNo="Demo", RequestedBy="USR-001", UserID="USR-001", Status="DONE", Posted=dt("2026-12-04 16:58"), Start=dt("2026-12-04 17:02"), End=dt("2026-12-04 17:06"), Resets=1),
+        dict(TaskID="TSK-006", ShiftDay=d("2026-12-04"), Week="2026-W49", Day="Friday", Origin="COMMS", RackID="D15", LocationID="D15-001-12", Type="REPL", Source="Picker", PickerNo="Demo", RequestedBy="USR-001", UserID="USR-001", Status="FULL", Posted=dt("2026-12-04 17:08"), Start=dt("2026-12-04 17:10"), End=dt("2026-12-04 17:11"), Resets=0, Note="Location was already full"),
+        dict(TaskID="TSK-007", Week="week1", Day="Friday", Origin="LOG", RackID="D14", LocationID="D14-003-11", Type="REPL", Source="Picker", PickerNo="Picker1", Status="DONE", Qty=12),
+    ],
+    "TaskLog": [
+        ["LOG-001", "TSK-005", "POST", "USR-001", dt("2026-12-04 16:50"), None],
+        ["LOG-002", "TSK-005", "ACCEPT", "USR-001", dt("2026-12-04 16:52"), None],
+        ["LOG-003", "TSK-005", "RESET", "USR-001", dt("2026-12-04 16:55"), "Forklift needed elsewhere"],
+        ["LOG-004", "TSK-005", "ACCEPT", "USR-001", dt("2026-12-04 17:02"), None],
+        ["LOG-005", "TSK-005", "DONE", "USR-001", dt("2026-12-04 17:06"), None],
     ],
     "Notes": [["NOT-001", "D15-002-12", "TSK-004", "USR-001", "Bulk pallet blocked, reported to the team lead"]],
     "KPI": [
-        ["KPI-001", "Replenishments per shift", "Tasks", "COUNT", "Status=FULL,PARTIAL,NOTDONE", 125, "SHIFT", "locations", None],
-        ["KPI-002", "Minutes per task", "Tasks", "AVG_MIN", "Status=FULL,PARTIAL,NOTDONE", 3.36, "TASK", "min", "7 h x 60 / 125"],
-        ["KPI-003", "Labour cost per replenishment", "Tasks", "COST", "Status=FULL,PARTIAL", None, "TASK", "EUR", "Budget CC-LABOR / tasks done: links Training and Budget"],
+        ["KPI-001", "Replenishments per shift", "Tasks", "COUNT", "Status=DONE,PARTIAL,NOTDONE,FULL", 125, "SHIFT", "locations", None],
+        ["KPI-002", "Minutes per task", "Tasks", "AVG_MIN", "Status=DONE,PARTIAL,NOTDONE,FULL", 3.36, "TASK", "min", "7 h x 60 / 125"],
+        ["KPI-003", "Labour cost per replenishment", "Tasks", "COST", "Status=DONE,PARTIAL,NOTDONE,FULL", None, "TASK", "EUR", "Budget CC-LABOR / tasks done: links Training and Budget"],
     ],
     "Shifts": [["SHF-001", "Evening", tm("16:00"), 7, "15-30-15", tm("16:00"), "A break every two hours"]],
     "Places": [
@@ -166,6 +174,17 @@ def locations():
 
 DEMO["Locations"] = locations()
 
+
+def coffeeshops():
+    src = (ROOT / "tools" / "data" / "coffeeshops.js").read_text(encoding="utf-8")
+    shops = json.loads(src[src.index("["):src.rindex("]") + 1])
+    smoke = {True: "YES", False: "NO"}
+    return [["CS-" + s["id"][1:], "COFFEESHOP", s["name"], s["city"], s.get("address") or None, None, smoke.get(s.get("smoke")), s.get("src") or None]
+            for s in shops]
+
+
+DEMO["Places"] = DEMO["Places"] + coffeeshops()
+
 LAYOUT = [
     ["#"] * 12,
     ["#", "D09", ".", "D10", "D11", ".", "D12", "D13", ".", "D14", "D15", "#"],
@@ -203,7 +222,7 @@ def widths(ws, ncols, minw=8, maxw=42):
         ws.column_dimensions[get_column_letter(i)].width = min(w, maxw)
 
 
-def main():
+def main(out=OUT, demo=DEMO, layout=LAYOUT):
     wb = Workbook()
     ws = wb.active
     ws.title = "Instructions"
@@ -239,7 +258,7 @@ def main():
     for t in SCHEMA["tables"]:
         ws = wb.create_sheet(t["name"])
         if t.get("grid"):
-            for row in LAYOUT:
+            for row in layout:
                 ws.append(row)
             for i in range(1, 13):
                 ws.column_dimensions[get_column_letter(i)].width = 8
@@ -256,8 +275,12 @@ def main():
             notes["CreatedBy"] = "Who made the row (Users.UserID)"
             notes["CreatedAt"] = "When the row was made"
         head(ws, cols, notes)
-        for r in DEMO.get(t["name"], []):
-            r = list(r)
+        for r in demo.get(t["name"], []):
+            if isinstance(r, dict):
+                given = r.get("CreatedBy") is not None or r.get("CreatedAt") is not None
+                r = [r.get(c) for c in cols if given or c not in ("CreatedBy", "CreatedAt") or not t.get("audit")]
+            else:
+                r = list(r)
             if t.get("audit") and len(r) == len(cols) - 2:
                 start = next((v for v in r if isinstance(v, datetime)), None)
                 when = start or next((datetime.combine(v, time(9, 0)) for v in r if isinstance(v, date)), datetime(2026, 12, 1, 9, 0))
@@ -271,9 +294,9 @@ def main():
         ws.auto_filter.ref = "A1:%s%d" % (get_column_letter(len(cols)), max(ws.max_row, 1))
         widths(ws, len(cols))
 
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    wb.save(OUT)
-    print("saved", OUT, "sheets:", len(wb.sheetnames))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    wb.save(out)
+    print("saved", out, "sheets:", len(wb.sheetnames))
 
 
 if __name__ == "__main__":

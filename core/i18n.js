@@ -238,6 +238,19 @@
       try { localStorage.setItem(KEY, l); } catch (e) { /* only the language is remembered */ }
     },
     t: t,
-    apply: apply
+    apply: apply,
+    /* modules add their own texts: WSKi18n.add({ hr: {...}, en: {...}, ... }) */
+    add: function (dict) {
+      Object.keys(dict).forEach(function (l) { D[l] = Object.assign(D[l] || {}, dict[l]); });
+    },
+    /* compact form: WSKi18n.list('a b c', { hr: ['A', 'B', 'C'], en: [...] }) */
+    list: function (keys, langs) {
+      var k = keys.trim().split(/\s+/);
+      Object.keys(langs).forEach(function (l) {
+        var o = {};
+        k.forEach(function (key, i) { if (langs[l][i] != null) o[key] = langs[l][i]; });
+        D[l] = Object.assign(D[l] || {}, o);
+      });
+    }
   };
 })();

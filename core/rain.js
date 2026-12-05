@@ -3,7 +3,7 @@
   'use strict';
   var GLYPHS = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789WSK';
   var FS = 16, reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var cv, ctx, cols = 0, drops = [], W = 0, H = 0, raf = 0, last = 0, running = false;
+  var cv, ctx, cols = 0, drops = [], W = 0, H = 0, raf = 0, last = 0, running = false, active = false, bound = false;
   function g() { return GLYPHS[(Math.random() * GLYPHS.length) | 0]; }
 
   function size() {
@@ -38,14 +38,18 @@
     }
   }
   function start(canvas) {
-    cv = canvas; ctx = cv.getContext('2d');
+    cv = canvas; ctx = cv.getContext('2d'); active = true;
     size();
-    window.addEventListener('resize', size);
-    document.addEventListener('visibilitychange', function () {
-      if (document.hidden) stop(); else if (!reduce && !running) { running = true; raf = requestAnimationFrame(frame); }
-    });
-    if (!reduce) { running = true; raf = requestAnimationFrame(frame); }
+    if (!bound) {
+      bound = true;
+      window.addEventListener('resize', function () { if (active) size(); });
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) pause(); else if (active && !reduce && !running) { running = true; raf = requestAnimationFrame(frame); }
+      });
+    }
+    if (!reduce && !running) { running = true; raf = requestAnimationFrame(frame); }
   }
-  function stop() { running = false; cancelAnimationFrame(raf); }
+  function pause() { running = false; cancelAnimationFrame(raf); }
+  function stop() { active = false; pause(); }
   window.WSKRain = { start: start, stop: stop };
 })();

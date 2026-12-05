@@ -369,18 +369,66 @@
       return t ? { name: t.name, kind: t.grid ? 'grid' : 'table', headers: colNames(t), rows: [], aoa: [] } : null;
     });
   }
-  function putTable(tb) { return run('tables', 'readwrite', function (st) { st.put(tb, tb.name); }); }
-  function addRow(name, row) {
+  /* other tabs / modules hear about every change (demo: picker in one tab, reach in another) */
+  var bc = null;
+  try { bc = new BroadcastChannel('wsk_toolbox'); } catch (e) { /* old browser: no live updates between tabs */ }
+  var listeners = [];
+  if (bc) bc.onmessage = function (e) { listeners.forEach(function (f) { f(e.data || {}); }); };
+  function changed(name) { if (bc) bc.postMessage({ table: name, at: Date.now() }); }
+  function onChange(fn) { listeners.push(fn); }
+
+  function putTable(tb) {
+    return run('tables', 'readwrite', function (st) { st.put(tb, tb.name); }).then(function () { changed(tb.name); });
+  }
+  function tables(names) {
+    return Promise.all(names.map(table)).then(function (list) {
+      var m = {};
+      names.forEach(function (n, i) { m[n] = list[i]; });
+      return m;
+    });
+  }
+  function prepare(t, tb, row) {
+    var r = Object.assign({}, row), s = session();
+    if (!r[t.key] && t.prefix) r[t.key] = newId(t.prefix, tb.rows, t.key);
+    if (t.audit) { r.CreatedBy = r.CreatedBy || (s && s.userId) || null; r.CreatedAt = r.CreatedAt || nowStr(); }
+    colNames(t).forEach(function (c) { if (tb.headers.indexOf(c) < 0) tb.headers.push(c); });
+    return r;
+  }
+  function addRows(name, rows) {
     var t = def(name);
     if (!t || t.grid) return Promise.reject(new Error('unknown_table'));
     return table(t.name).then(function (tb) {
-      var r = Object.assign({}, row), s = session();
-      if (!r[t.key] && t.prefix) r[t.key] = newId(t.prefix, tb.rows, t.key);
-      if (t.audit) { r.CreatedBy = r.CreatedBy || (s && s.userId) || null; r.CreatedAt = r.CreatedAt || nowStr(); }
-      tb.rows.push(r);
+      var out = rows.map(function (row) { var r = prepare(t, tb, row); tb.rows.push(r); return r; });
+      return putTable(tb).then(function () { return out; });
+    });
+  }
+  function addRow(name, row) { return addRows(name, [row]).then(function (r) { return r[0]; }); }
+  function updateRow(name, id, patch) {
+    var t = def(name);
+    return table(t.name).then(function (tb) {
+      var r = tb.rows.find(function (x) { return x[t.key] === id; });
+      if (!r) return null;
+      Object.assign(r, typeof patch === 'function' ? patch(r) || {} : patch);
       return putTable(tb).then(function () { return r; });
     });
   }
+  function deleteRow(name, id) {
+    var t = def(name);
+    return table(t.name).then(function (tb) {
+      var n = tb.rows.length;
+      tb.rows = tb.rows.filter(function (x) { return x[t.key] !== id; });
+      return n === tb.rows.length ? false : putTable(tb).then(function () { return true; });
+    });
+  }
+  function replaceRows(name, rows) {
+    var t = def(name);
+    return table(t.name).then(function (tb) {
+      tb.rows = rows;
+      colNames(t).forEach(function (c) { if (tb.headers.indexOf(c) < 0) tb.headers.push(c); });
+      return putTable(tb);
+    });
+  }
+  function putGrid(name, aoa) { return putTable({ name: name, kind: 'grid', aoa: aoa }); }
   function setting(key, fallback) {
     return table('Settings').then(function (tb) {
       var r = tb.rows.find(function (x) { return norm(x.Key) === norm(key); });
@@ -439,7 +487,15 @@
     replaceAll: replaceAll,
     signOut: signOut,
     table: table,
+    tables: tables,
     addRow: addRow,
+    addRows: addRows,
+    updateRow: updateRow,
+    deleteRow: deleteRow,
+    replaceRows: replaceRows,
+    putGrid: putGrid,
+    onChange: onChange,
+    nowStr: nowStr,
     setting: setting,
     saveExcel: saveExcel,
     stats: stats,
