@@ -91,6 +91,7 @@
     if (busy) return;
     var name = $('u').value.trim();
     if (!name) { $('msg').textContent = t('err_name'); $('u').focus(); return; }
+    WSKi18n.set(WSKi18n.get());          // remember the language: the modules open in it
     setBusy(true, parsed ? t('loading') : t('no_file'));
     WSKStore.signIn(name, parsed).then(function () {
       location.replace('hub.html');

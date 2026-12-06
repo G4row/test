@@ -90,7 +90,7 @@
   function load() {
     return WSKStore.tables(['Settings', 'LocationFormat', 'Zones']).then(function (t) {
       var set = {};
-      t.Settings.rows.forEach(function (r) { if (r.Key) set[WSKStore.norm(r.Key)] = r.Value; });
+      t.Settings.rows.forEach(function (r) { var k = r.Setting || r.Key; if (k) set[WSKStore.norm(k)] = r.Value; });
       var segs = t.LocationFormat.rows.filter(function (r) { return r.Segment && r.Mask; })
         .sort(function (a, b) { return (+a.Order || 0) - (+b.Order || 0); })
         .map(function (r) { return { seg: String(r.Segment).trim().toUpperCase(), mask: String(r.Mask).trim().toUpperCase() }; });

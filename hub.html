@@ -19,18 +19,7 @@
 <header class="topbar">
   <button type="button" class="ibtn sm" id="btnMode"></button>
   <div class="brand">WSK://TOOLBOX</div>
-  <div class="tb-right">
-    <span class="chip" id="userChip"></span>
-    <div class="menu-wrap">
-      <button type="button" class="ibtn sm" id="btnMenu" aria-haspopup="true" aria-expanded="false" aria-controls="menu" data-i-aria="menu"></button>
-      <div class="menu" id="menu" hidden>
-        <button type="button" data-act="data" data-i="data"></button>
-        <button type="button" data-act="save" data-i="save"></button>
-        <button type="button" data-act="load" data-i="load"></button>
-        <button type="button" data-act="out" class="danger" data-i="out"></button>
-      </div>
-    </div>
-  </div>
+  <div class="tb-right" id="tbRight"></div>
 </header>
 
 <main class="wrap">
@@ -38,14 +27,15 @@
   <nav class="apps" id="apps" data-i-aria="modules"></nav>
 </main>
 
-<input type="file" id="file" accept=".xlsx,.xlsm,.xls,.ods,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
 <dialog id="dlg" class="dlg"></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="core/i18n.js"></script>
 <script src="core/schema.js"></script>
 <script src="core/store.js"></script>
+<script src="core/apps.js"></script>
 <script src="core/shell.js"></script>
+<script src="core/menu.js"></script>
 <script src="app/hub.js"></script>
 </body>
 </html>

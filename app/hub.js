@@ -1,4 +1,5 @@
-/* WSK Toolbox — hub: only module icons with names. Data, Excel and sign-out live in the menu. */
+/* WSK Toolbox — hub: only module icons with names. Excel, cache and sign-out live in the ≡ menu (core/menu.js),
+   the same menu every module has. */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
@@ -6,18 +7,25 @@
   var sess = WSKStore.session();
   if (!sess) { location.replace('index.html'); return; }
 
+  /* the modules are the original apps, each in its own folder */
   var MODULES = [
-    { href: 'warehouse.html', icon: 'warehouse', name: 'WAREHOUSE ARCHITECTURE' },
-    { href: 'training.html', icon: 'training', name: 'TRAINING' },
-    { href: 'comms.html', icon: 'comms', name: 'COMMUNICATION' },
-    { href: 'coffeeshop.html', icon: 'places', name: 'COFFEESHOP FINDER' },
-    { href: 'budget.html', icon: 'budget', name: 'BUDGET' }
+    { href: 'wsk/index.html', icon: 'warehouse', name: 'WAREHOUSE ARCHITECTURE' },
+    { href: 'sector/index.html', icon: 'training', name: 'TRAINING' },
+    { href: 'rep2/index.html', icon: 'comms', name: 'COMMUNICATION' },
+    { href: 'g4r2o0w/index.html', icon: 'places', name: 'COFFEESHOP FINDER' },
+    { href: 'budget/index.html', icon: 'budget', name: 'BUDGET' }
   ];
-  var GROUPS = [['core', 'Core'], ['warehouse', 'Warehouse'], ['training', 'Training'], ['comms', 'Communication'], ['places', 'Coffeeshop finder'], ['budget', 'Budget']];
+  /* opening a module from here plays its animation again */
+  try { Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf('wskt_intro_') === 0) sessionStorage.removeItem(k); }); } catch (e) { /* ignore */ }
+  /* signed in before the modules were connected: hand the master Excel to them now */
+  try { if (!localStorage.getItem('wskt_hydrated') && window.WSKApps) WSKApps.hydrateFromStore(); } catch (e) { /* ignore */ }
+  var GROUPS = [['core', 'Core'], ['warehouse', 'Warehouse architecture (WSK)'], ['training', 'Training'], ['comms', 'Communication'], ['places', 'Coffeeshop finder']];
 
   var mode = S.modeButton($('btnMode'));
-  $('btnMenu').innerHTML = S.ICON.menu;
-  $('userChip').textContent = sess.user;
+  WSKi18n.list('data_view', { hr: ['Pregled tablica'], en: ['Table overview'], nl: ['Overzicht tabellen'], pl: ['Przegląd tabel'],
+    pt: ['Resumo das tabelas'], et: ['Tabelite ülevaade'], es: ['Resumen de tablas'], it: ['Panoramica delle tabelle'] });
+  WSKMenu.mount('#tbRight', { user: sess.user, extra: { title: t('data'), items: [{ label: t('data_view'), run: showData }] }, onImported: function () {} });
+  WSKStore.onChange(function (m) { if (m && m.wipe) location.replace('index.html'); });   // [CLEAN CACHE] in another tab
 
   $('apps').innerHTML = MODULES.map(function (m) {
     return '<a class="app" href="' + m.href + '"><span class="app-i">' + S.ICON[m.icon] + '</span><span class="app-n">' + esc(m.name) + '</span></a>';
@@ -58,56 +66,8 @@
       return S.dialog({ title: t('data'), html: dataHtml(r[0], parseInt(r[1], 10) || 50000), buttons: [
         { label: t('save'), value: 'save', cls: 'primary' }, { label: t('load'), value: 'load' }, { label: t('close'), value: null }
       ] });
-    }).then(function (v) { if (v === 'save') save().catch(function () {}); if (v === 'load') load(); });
+    }).then(function (v) { if (v === 'save') WSKMenu.save().catch(function () {}); if (v === 'load') WSKMenu.importExcel(); });
   }
-
-  /* ---------- actions ---------- */
-  function save() {
-    return WSKStore.saveExcel().then(function () { S.toast(t('saved')); })
-      .catch(function (err) { S.toast(t('err_generic', { e: err && err.message ? err.message : err })); throw err; });
-  }
-  function load() {
-    S.dialog({ title: t('load'), html: '<p>' + esc(t('load_q')) + '</p>', buttons: [
-      { label: t('cancel'), value: null }, { label: t('yes'), value: 'ok', cls: 'primary' }
-    ] }).then(function (v) { if (v) { $('file').value = ''; $('file').click(); } });
-  }
-  $('file').addEventListener('change', function () {
-    var f = this.files && this.files[0];
-    if (!f) return;
-    S.toast(t('loading'));
-    WSKStore.parseFile(f).then(function (p) {
-      return WSKStore.replaceAll(p).then(function () { S.toast(t('replaced', { file: p.fileName })); });
-    }).catch(function () { S.toast(t('file_err')); });
-  });
-  function signOut() {
-    S.dialog({ title: t('out'), html: '<p>' + esc(t('out_q')) + '</p>', buttons: [
-      { label: t('out_save'), value: 'save', cls: 'primary' },
-      { label: t('out_now'), value: 'now', cls: 'danger' },
-      { label: t('cancel'), value: null }
-    ] }).then(function (v) {
-      if (!v) return;
-      var p = v === 'save' ? save() : Promise.resolve();
-      p.then(function () { return new Promise(function (r) { setTimeout(r, v === 'save' ? 900 : 0); }); })
-        .then(WSKStore.signOut)
-        .then(function () { location.replace('index.html'); })
-        .catch(function () { /* save failed: stay signed in */ });
-    });
-  }
-
-  /* ---------- menu ---------- */
-  function menu(open) {
-    $('menu').hidden = !open;
-    $('btnMenu').setAttribute('aria-expanded', String(open));
-  }
-  $('btnMenu').addEventListener('click', function (e) { e.stopPropagation(); menu($('menu').hidden); });
-  document.addEventListener('click', function (e) { if (!e.target.closest('.menu-wrap')) menu(false); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') menu(false); });
-  $('menu').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-act]');
-    if (!b) return;
-    menu(false);
-    ({ data: showData, save: function () { save().catch(function () {}); }, load: load, out: signOut })[b.dataset.act]();
-  });
 
   WSKi18n.apply();
   mode.render();

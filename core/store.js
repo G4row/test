@@ -26,7 +26,8 @@
 
   var DB_NAME = 'wsk_toolbox';            // not 'wsk': the old /wsk/ pages share this origin
   var LS = { session: 'wskt_session', device: 'wskt_device', mode: 'wskt_mode' };
-  var XLSX_SRC = 'lib/xlsx.full.min.js';
+  var ME = document.currentScript;
+  var XLSX_SRC = ME && ME.src ? ME.src.replace(/core\/store\.js(\?.*)?$/, 'lib/xlsx.full.min.js') : 'lib/xlsx.full.min.js';   // also from the module folders
   var S = window.WSK_SCHEMA;
   var SKIP = ['instructions', 'upute', 'schema'];   // rebuilt on every save
 
@@ -95,8 +96,12 @@
         if (!d.objectStoreNames.contains('tables')) d.createObjectStore('tables');
         if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta');
       };
-      r.onsuccess = function () { resolve(r.result); };
-      r.onerror = function () { reject(r.error); };
+      r.onsuccess = function () {
+        var d = r.result;
+        d.onversionchange = function () { d.close(); dbp = null; };   // another tab cleans the cache
+        resolve(d);
+      };
+      r.onerror = function () { dbp = null; reject(r.error); };
     });
     return dbp;
   }
@@ -147,7 +152,7 @@
       var date = p.y + '-' + pad(p.m) + '-' + pad(p.d), time = pad(p.H) + ':' + pad(p.M);
       if (c.v < 1) return time;
       if (!p.H && !p.M && !p.S) return date;
-      return date + ' ' + time;
+      return date + ' ' + time + (p.S ? ':' + pad(p.S) : '');
     }
     if (c.t === 'd') {
       var d = c.v instanceof Date ? c.v : new Date(c.v);
@@ -251,11 +256,11 @@
 
   /* ---------- writing Excel ---------- */
   function serial(s, type) {           // 'YYYY-MM-DD' / 'HH:MM' / 'YYYY-MM-DD HH:MM' -> Excel serial (no time zone shifts)
-    var m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?$/.exec(s), t = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(s);
+    var m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(s), t = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(s);
     if (m) {
       var v = Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5 + 25569;
-      if (m[4]) v += (+m[4] * 60 + +m[5]) / 1440;
-      return { t: 'n', v: v, z: m[4] || type === 'datetime' ? 'yyyy-mm-dd hh:mm' : 'yyyy-mm-dd' };
+      if (m[4]) v += (+m[4] * 3600 + +m[5] * 60 + +(m[6] || 0)) / 86400;
+      return { t: 'n', v: v, z: m[6] ? 'yyyy-mm-dd hh:mm:ss' : m[4] || type === 'datetime' ? 'yyyy-mm-dd hh:mm' : 'yyyy-mm-dd' };
     }
     if (t) return { t: 'n', v: (+t[1] * 60 + +t[2]) / 1440, z: 'hh:mm' };
     return s;
@@ -344,8 +349,8 @@
     return writeAll(tables, source(parsed)).then(function () {
       var s = { v: 1, user: name, userId: userId, since: new Date().toISOString(), device: device() };
       lsSet(LS.session, JSON.stringify(s));
-      return persist().then(function () { return s; });
-    });
+      return window.WSKApps ? WSKApps.hydrate(tables, s, parsed && parsed.fileName) : null;     // hand the data to WSK, Sector check, rep2, g4r2o0w, Budget
+    }).then(function () { return persist(); }).then(function () { return session(); });
   }
   function replaceAll(parsed) {
     var s = session();
@@ -353,12 +358,45 @@
     var userId = ensureUser(tables, s ? s.user : 'user');
     return writeAll(tables, source(parsed)).then(function () {
       if (s && s.userId !== userId) { s.userId = userId; lsSet(LS.session, JSON.stringify(s)); }
+      return window.WSKApps ? WSKApps.hydrate(tables, session(), parsed.fileName) : null;
     });
   }
   function signOut() {
     return run('tables', 'readwrite', function (st) { st.clear(); })
       .then(function () { return run('meta', 'readwrite', function (st) { st.clear(); }); })
-      .then(function () { lsSet(LS.session, null); });
+      .then(function () { lsSet(LS.session, null); return window.WSKApps ? WSKApps.clear() : null; });
+  }
+
+  /* ---------- [CLEAN CACHE]: everything the toolbox stored on this device ----------
+     keys starting with 'wskt' (sign-in, language, the modules' copies), its two databases and
+     its offline cache. The standalone apps on the same site (/wsk, /rep2, …) are not touched. */
+  function close() {
+    var p = dbp; dbp = null;
+    return p ? p.then(function (d) { d.close(); }, function () {}) : Promise.resolve();
+  }
+  function dropDb(name) {
+    return new Promise(function (resolve) {
+      var done = false, fin = function () { if (!done) { done = true; resolve(); } };
+      try { var r = indexedDB.deleteDatabase(name); r.onsuccess = r.onerror = fin; r.onblocked = function () { setTimeout(fin, 1500); }; }
+      catch (e) { fin(); }
+    });
+  }
+  function wipe() {
+    [function () { return window.localStorage; }, function () { return window.sessionStorage; }].forEach(function (get) {
+      try {
+        var st = get(), keys = [];
+        for (var i = 0; i < st.length; i++) keys.push(st.key(i));
+        keys.forEach(function (k) { if (/^wskt/.test(k)) st.removeItem(k); });
+      } catch (e) { /* blocked */ }
+    });
+    if (bc) try { bc.postMessage({ wipe: true, at: Date.now() }); } catch (e) { /* ignore */ }
+    return close()
+      .then(function () { return 'indexedDB' in window ? Promise.all([dropDb(DB_NAME), dropDb('wskt_wsk')]) : null; })
+      .then(function () {
+        if (!window.caches) return null;
+        return caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return /^wsk-toolbox/.test(k); }).map(function (k) { return caches.delete(k); })); });
+      })
+      .catch(function () { /* best effort */ });
   }
 
   /* ---------- tables ---------- */
@@ -431,7 +469,7 @@
   function putGrid(name, aoa) { return putTable({ name: name, kind: 'grid', aoa: aoa }); }
   function setting(key, fallback) {
     return table('Settings').then(function (tb) {
-      var r = tb.rows.find(function (x) { return norm(x.Key) === norm(key); });
+      var r = tb.rows.find(function (x) { return norm(x.Setting || x.Key) === norm(key); });
       return r && r.Value != null && r.Value !== '' ? r.Value : fallback;
     });
   }
@@ -486,8 +524,10 @@
     signIn: signIn,
     replaceAll: replaceAll,
     signOut: signOut,
+    wipe: wipe,
     table: table,
     tables: tables,
+    allTables: allTables,
     addRow: addRow,
     addRows: addRows,
     updateRow: updateRow,

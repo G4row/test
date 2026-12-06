@@ -106,13 +106,6 @@ input[type="text"]:focus { outline: none; border-color: var(--accent); box-shado
   padding: calc(10px + var(--safe-t)) calc(12px + var(--safe-r)) 10px calc(12px + var(--safe-l)); background: rgba(2,6,2,.94); border-bottom: 1px solid var(--line-dim); }
 .brand { font-size: 12px; letter-spacing: .2em; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tb-right { display: flex; align-items: center; gap: 8px; }
-.chip { font-size: 13px; color: var(--white); border: 1px solid var(--line-dim); padding: 6px 10px; max-width: 34vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.menu-wrap { position: relative; }
-.menu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 210px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 8px 30px rgba(0,0,0,.6); z-index: 40; }
-.menu button { display: block; width: 100%; text-align: left; padding: 13px 14px; background: none; border: 0; border-bottom: 1px solid var(--line-dim); cursor: pointer; }
-.menu button:last-child { border-bottom: 0; }
-.menu button:hover { background: var(--hover); color: var(--white); }
-.menu button.danger { color: var(--danger); }
 .wrap { width: min(980px, 100%); margin: 0 auto; padding: 22px calc(14px + var(--safe-r)) calc(30px + var(--safe-b)) calc(14px + var(--safe-l)); position: relative; z-index: 1; }
 .h-mod { font-size: clamp(2.4rem, 9vw, 3.2rem); margin: 4px 0 16px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }

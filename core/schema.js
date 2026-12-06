@@ -1,33 +1,29 @@
 /* WSK Toolbox — data schema (single source of truth).
-   Used by the app (core/store.js) and by tools/build_template.py, which builds
-   templates/WSK_master.xlsx from it. Everything after "window.WSK_SCHEMA = "
-   must stay valid JSON (double quotes, no trailing commas, no comments).
+   Used by the app (core/store.js, core/apps.js) and by tools/build_template.py.
+   Everything after "window.WSK_SCHEMA = " must stay valid JSON.
 
    Column = [name, type, required (0/1), references "Table.Column", description, [aliases]]
-   Types: text, int, number, date (YYYY-MM-DD), time (HH:MM), datetime (YYYY-MM-DD HH:MM), yesno
-   audit: true adds CreatedBy (UserID) and CreatedAt to the table.
-   prefix: used for new IDs made in the app: PREFIX-DEVICE-0001
-   keyFrom: build a missing ID from other columns (OrderID + Line -> 50319-1)
-   Rows imported without an ID get one automatically (keyFrom first, then prefix). */
+   Types: text, int, number, date (YYYY-MM-DD), time (HH:MM), datetime (YYYY-MM-DD HH:MM[:SS]), yesno
+   The WAREHOUSE sheets keep exactly the names and column order of the WSK master workbook,
+   because WSK reads them by column order. */
 window.WSK_SCHEMA = {
-  "version": 1,
+  "version": 2,
   "instructions": [
     "WSK Toolbox - master workbook",
-    "Loaded once at sign-in. Every module reads and writes these sheets through one data layer (core/store.js).",
-    "One sheet = one table. The first column is the ID. Sheets link to each other only through ID columns (see _Schema, column References).",
+    "Loaded once at sign-in. Every module (WSK, Sector check, rep2, g4r2o0w, Budget) gets its data from here, and what you do in a module is saved back here.",
+    "One sheet = one table. Sheets link to each other through ID columns (see _Schema, column References).",
     "Sheets are recognised by NAME. Unknown sheets and unknown columns are kept and saved back unchanged.",
-    "New rows made in the app get an ID like TSK-K7Q2-0001 (prefix - device - number), so data from the phone and the laptop can be merged without clashes.",
-    "Data stays on the device. Save the Excel regularly: it is the backup.",
-    "Locations: RACK-POSITION-HIGH+LOCATION. HIGH digit = picking (D14-001-11), HIGH letter = bulk (D14-001-A1). Barcode = the same without dashes (D1400111, D14001A1).",
-    "Layout sheet: draw the floor plan in the cells. Rack ID (D14) = rack, . = aisle, # = wall, DOCK, OFFICE, empty = floor.",
-    "Header comments explain each column. Demo data: replace it with your own. Budget amounts are invented examples."
+    "WSK sheets (Settings, Clients, Racks, MasterData, Stock, Inbound, Orders, Outbound) are read by WSK by column order: keep the order.",
+    "Tasks: Sector check (Origin SECTOR), rep2 (COMMS) and imported weekly logs (LOG) in one table.",
+    "AppData: module data without its own sheet (Budget, rep2 settings, votes), stored as text. Do not edit it by hand.",
+    "Data stays on the device. Save the Excel regularly: it is the backup."
   ],
   "tables": [
-    { "name": "Settings", "modules": ["core"], "key": "Key",
-      "desc": "App settings: one row per setting.",
+    { "name": "Settings", "modules": ["core", "warehouse"], "key": "Setting",
+      "desc": "Settings for WSK and the toolbox: one row per setting.",
       "aliases": ["Postavke"],
       "cols": [
-        ["Key", "text", 1, "", "Setting name"],
+        ["Setting", "text", 1, "", "Setting name", ["Key"]],
         ["Value", "text", 0, "", "Setting value"],
         ["Description", "text", 0, "", "What the setting does"]
       ] },
@@ -36,279 +32,135 @@ window.WSK_SCHEMA = {
       "aliases": ["Korisnici"],
       "cols": [
         ["UserID", "text", 1, "", "Unique user ID"],
-        ["Name", "text", 1, "", "Name used at sign-in"],
+        ["Name", "text", 1, "", "Name used at sign-in or in a module"],
         ["Role", "text", 0, "", "REACH / PICKER / ANALYST / ADMIN"],
         ["PickerNo", "text", 0, "", "Picker or employee number, if any"],
         ["Active", "yesno", 0, "", "YES / NO"],
         ["CreatedAt", "datetime", 0, "", "When the user was added"]
       ] },
+    { "name": "AppData", "modules": ["core"],
+      "desc": "Module data without its own sheet (stored as text, in parts). Do not edit by hand.",
+      "cols": [
+        ["App", "text", 1, "", "budget / rep2 / g4"],
+        ["Key", "text", 1, "", "What is stored"],
+        ["Part", "int", 1, "", "Part number (long values are split)"],
+        ["Value", "text", 0, "", "Stored value"]
+      ] },
 
+    { "name": "Clients", "modules": ["warehouse"], "key": "Client ID",
+      "desc": "WSK: clients and the racks they use.", "aliases": ["Klijenti"],
+      "cols": [
+        ["Client ID", "text", 1, "", "Client ID (C01…)"], ["Name", "text", 1, "", "Client name"], ["Sales share", "number", 0, "", "Share of sales (0–1)"],
+        ["Racks", "text", 0, "", "Racks used by the client, e.g. ABCDEF"], ["Number of racks", "int", 0, "", "Number of racks"], ["Default carrier", "text", 0, "", "Default carrier"]
+      ] },
+    { "name": "Racks", "modules": ["warehouse"], "key": "Rack",
+      "desc": "WSK: per rack the client and the physical height.", "aliases": ["Rackovi"],
+      "cols": [
+        ["Rack", "text", 1, "", "Rack letter"], ["Client ID", "text", 0, "Clients.Client ID", "Client"], ["Client", "text", 0, "", "Client name"],
+        ["Height (levels)", "int", 0, "", "Levels above the floor"], ["Locations", "int", 0, "", "Number of locations"]
+      ] },
+    { "name": "MasterData", "modules": ["warehouse"], "key": "Product code",
+      "desc": "WSK: products.", "aliases": ["Master data", "Products", "Proizvodi"],
+      "cols": [
+        ["Product code", "text", 1, "", "Product code"], ["Description", "text", 1, "", "Product name"], ["Client ID", "text", 0, "Clients.Client ID", "Owner"],
+        ["Pcs/box", "int", 0, "", "Pieces per box"], ["Boxes/pallet", "int", 0, "", "Boxes per pallet"], ["Pcs/pallet", "int", 0, "", "Pieces per pallet"],
+        ["Weight kg/pc", "number", 0, "", "Weight per piece"], ["Sales (pcs/90 days)", "int", 0, "", "Sales in 90 days"], ["Price €/pc", "number", 0, "", "Price per piece"],
+        ["Pallet type", "text", 0, "", "EU / BLOCK"]
+      ] },
+    { "name": "Stock", "modules": ["warehouse"], "key": "Pallet ID",
+      "desc": "WSK: what is on each location.", "aliases": ["Zalihe", "Inventory", "Inventar"],
+      "cols": [
+        ["Location", "text", 1, "", "Location, e.g. A013D"], ["Product code", "text", 1, "MasterData.Product code", "Product"], ["Pallet ID", "text", 0, "", "Pallet"],
+        ["Quantity", "int", 0, "", "Pieces"], ["Status", "text", 0, "", "empty / reserved / blocked"], ["Pallet type", "text", 0, "", "EU / BLOCK"],
+        ["Reserved for", "text", 0, "", "Order"], ["Received", "date", 0, "", "Received date (FIFO)"]
+      ] },
+    { "name": "Inbound", "modules": ["warehouse"],
+      "desc": "WSK: announced deliveries.", "aliases": ["Ulaz"],
+      "cols": [
+        ["Purchase order", "text", 1, "", "Purchase order"], ["Client ID", "text", 0, "Clients.Client ID", "Client"], ["Date", "date", 0, "", "Date"],
+        ["ETA", "time", 0, "", "Expected arrival"], ["Dock", "text", 0, "", "Dock"], ["Product code", "text", 0, "MasterData.Product code", "Product"],
+        ["Quantity (pcs)", "int", 0, "", "Pieces"], ["Note", "text", 0, "", "Free text"]
+      ] },
+    { "name": "Orders", "modules": ["warehouse"],
+      "desc": "WSK: order lines to pick.", "aliases": ["Narudzbe", "Narudžbe"],
+      "cols": [
+        ["Order", "text", 1, "", "Order number"], ["Line", "int", 0, "", "Line"], ["Client ID", "text", 0, "Clients.Client ID", "Client"],
+        ["Date", "date", 0, "", "Date"], ["Priority", "text", 0, "", "Normal / Urgent"], ["Product code", "text", 1, "MasterData.Product code", "Product"],
+        ["Quantity (pcs)", "int", 0, "", "Pieces"], ["Carrier", "text", 0, "", "Carrier"]
+      ] },
+    { "name": "Outbound", "modules": ["warehouse"],
+      "desc": "WSK: loading — carrier, truck, dock, orders, pallets.", "aliases": ["Izlaz"],
+      "cols": [
+        ["Carrier", "text", 1, "", "Carrier"], ["Truck", "text", 0, "", "Truck"], ["Date", "date", 0, "", "Date"], ["Loading", "time", 0, "", "Loading time"],
+        ["Dock", "text", 0, "", "Dock"], ["Order", "text", 0, "", "Order"], ["Client ID", "text", 0, "Clients.Client ID", "Client"], ["Pallets", "int", 0, "", "Pallets"]
+      ] },
     { "name": "LocationFormat", "modules": ["warehouse"], "key": "Segment",
-      "desc": "How a location code is built, segment by segment.",
-      "aliases": ["Format lokacija"],
+      "desc": "How a location code is built (rep2 barcode: D14-001-11 → D1400111, D14-001-A1 → D14001A1).",
       "cols": [
-        ["Segment", "text", 1, "", "RACK / POSITION / HIGH / LOCATION"],
-        ["Order", "int", 1, "", "Order in the code (1 = first)"],
-        ["Mask", "text", 1, "", "9 = digit, A = letter, | = or, other characters are fixed (D99 = D + 2 digits)"],
-        ["Values", "text", 0, "", "Allowed values or ranges, e.g. D09-D21, D51-D54"],
-        ["Description", "text", 0, "", "Meaning of the segment"]
+        ["Segment", "text", 1, "", "RACK / POSITION / HIGH / LOCATION"], ["Order", "int", 1, "", "Order in the code"],
+        ["Mask", "text", 1, "", "9 = digit, A = letter, | = or"], ["Values", "text", 0, "", "Allowed values"], ["Description", "text", 0, "", "Meaning"]
       ] },
-    { "name": "Zones", "modules": ["warehouse"], "key": "ZoneID", "prefix": "ZON",
-      "desc": "Areas such as picking and bulk, recognised by a rule on the location code.",
-      "aliases": ["Zone"],
+    { "name": "Zones", "modules": ["warehouse"], "key": "ZoneID",
+      "desc": "Picking / bulk, recognised from the location code.",
       "cols": [
-        ["ZoneID", "text", 1, "", "Unique zone ID"],
-        ["Name", "text", 1, "", "Zone name"],
-        ["Rule", "text", 1, "", "SEGMENT:MASK, e.g. HIGH:9 = digit in HIGH, HIGH:A = letter in HIGH"],
-        ["Description", "text", 0, "", "What happens in the zone"]
-      ] },
-    { "name": "Racks", "modules": ["warehouse"], "key": "RackID",
-      "desc": "One row per rack (sector). Ranges describe which locations exist.",
-      "aliases": ["Rackovi", "Stalaze", "Stalaže"],
-      "cols": [
-        ["RackID", "text", 1, "", "Rack / sector, e.g. D14"],
-        ["Aisle", "text", 0, "", "Aisle name or number"],
-        ["Side", "text", 0, "", "L / R"],
-        ["PosFrom", "int", 0, "", "First position number"],
-        ["PosTo", "int", 0, "", "Last position number"],
-        ["PickHigh", "text", 0, "", "Picking levels, e.g. 1-4"],
-        ["PickLoc", "text", 0, "", "Picking places per level, e.g. 1-2"],
-        ["BulkHigh", "text", 0, "", "Bulk floors for the reach truck, e.g. A-D"],
-        ["BulkLoc", "text", 0, "", "Bulk places per floor, e.g. 1-2"],
-        ["ClientID", "text", 0, "Clients.ClientID", "Client that uses the rack"],
-        ["Note", "text", 0, "", "Free text"]
-      ] },
-    { "name": "Locations", "modules": ["warehouse"], "key": "LocationID",
-      "desc": "Every location. Can be generated from Racks + LocationFormat.",
-      "aliases": ["Lokacije"],
-      "cols": [
-        ["LocationID", "text", 1, "", "Location code, e.g. D14-001-11", ["Location", "Lokacija"]],
-        ["Barcode", "text", 0, "", "Code in the barcode, e.g. D1400111"],
-        ["RackID", "text", 1, "Racks.RackID", "Rack / sector"],
-        ["Position", "text", 0, "", "POSITION segment"],
-        ["High", "text", 0, "", "HIGH segment: digit = level (picking), letter = floor (bulk)"],
-        ["Location", "text", 0, "", "LOCATION segment"],
-        ["ZoneID", "text", 0, "Zones.ZoneID", "Zone"],
-        ["Status", "text", 0, "", "FREE / USED / BLOCKED"],
-        ["Note", "text", 0, "", "Free text"]
-      ] },
-    { "name": "Layout", "modules": ["warehouse"], "grid": true,
-      "desc": "Floor plan drawn in cells (optional). Without it the layout is drawn from Racks.",
-      "aliases": ["Tlocrt"], "cols": [] },
-    { "name": "Clients", "modules": ["warehouse"], "key": "ClientID", "prefix": "CLI",
-      "desc": "Clients whose goods are in the warehouse.",
-      "aliases": ["Klijenti"],
-      "cols": [
-        ["ClientID", "text", 1, "", "Unique client ID", ["Client ID"]],
-        ["Name", "text", 1, "", "Client name"],
-        ["Note", "text", 0, "", "Free text"]
-      ] },
-    { "name": "MasterData", "modules": ["warehouse"], "key": "ProductCode",
-      "desc": "Products.",
-      "aliases": ["Master data", "Products", "Proizvodi", "Artikli"],
-      "cols": [
-        ["ProductCode", "text", 1, "", "Unique product code"],
-        ["Description", "text", 1, "", "Product name"],
-        ["ClientID", "text", 0, "Clients.ClientID", "Owner", ["Client ID"]],
-        ["PcsBox", "int", 0, "", "Pieces per box", ["Pcs/box"]],
-        ["BoxesPallet", "int", 0, "", "Boxes per pallet", ["Boxes/pallet"]],
-        ["WeightKg", "number", 0, "", "Weight per piece in kg", ["Weight kg/pc"]],
-        ["PalletType", "text", 0, "", "EU / BLOCK"],
-        ["PickLocationID", "text", 0, "Locations.LocationID", "Fixed picking location"]
-      ] },
-    { "name": "Stock", "modules": ["warehouse"], "key": "PalletID", "prefix": "PAL",
-      "desc": "What is on each location.",
-      "aliases": ["Zalihe", "Inventory", "Inventar", "Voorraad"],
-      "cols": [
-        ["PalletID", "text", 1, "", "Pallet ID"],
-        ["LocationID", "text", 1, "Locations.LocationID", "Where the pallet is", ["Location", "Lokacija"]],
-        ["ProductCode", "text", 1, "MasterData.ProductCode", "Product"],
-        ["Quantity", "int", 0, "", "Pieces"],
-        ["Status", "text", 0, "", "empty / RESERVED / BLOCKED"],
-        ["Received", "date", 0, "", "Received date (FIFO)"],
-        ["ReservedFor", "text", 0, "Orders.OrderID", "Order the pallet is reserved for"]
-      ] },
-    { "name": "Inbound", "modules": ["warehouse"], "key": "InboundID", "prefix": "IN",
-      "desc": "Announced deliveries.",
-      "aliases": ["Ulaz"],
-      "cols": [
-        ["InboundID", "text", 1, "", "Unique line ID"],
-        ["PO", "text", 0, "", "Purchase order", ["Purchase order"]],
-        ["ClientID", "text", 0, "Clients.ClientID", "Client", ["Client ID"]],
-        ["Date", "date", 0, "", "Delivery date"],
-        ["ETA", "time", 0, "", "Expected arrival"],
-        ["Dock", "text", 0, "", "Dock"],
-        ["ProductCode", "text", 0, "MasterData.ProductCode", "Product"],
-        ["Quantity", "int", 0, "", "Pieces", ["Quantity (pcs)"]],
-        ["Note", "text", 0, "", "Free text"]
-      ] },
-    { "name": "Orders", "modules": ["warehouse"], "key": "OrderLineID", "keyFrom": ["OrderID", "Line"],
-      "desc": "Order lines to pick.",
-      "aliases": ["Narudzbe", "Narudžbe"],
-      "cols": [
-        ["OrderLineID", "text", 1, "", "Order + line, e.g. 50319-1"],
-        ["OrderID", "text", 1, "", "Order number", ["Order"]],
-        ["Line", "int", 0, "", "Line number"],
-        ["ClientID", "text", 0, "Clients.ClientID", "Client", ["Client ID"]],
-        ["Date", "date", 0, "", "Order date"],
-        ["Priority", "text", 0, "", "Normal / Urgent"],
-        ["ProductCode", "text", 1, "MasterData.ProductCode", "Product"],
-        ["Quantity", "int", 0, "", "Pieces", ["Quantity (pcs)"]],
-        ["Carrier", "text", 0, "", "Carrier"]
-      ] },
-    { "name": "Outbound", "modules": ["warehouse"], "key": "LoadID", "prefix": "LD",
-      "desc": "Loading: trucks, docks and the orders on them.",
-      "aliases": ["Izlaz"],
-      "cols": [
-        ["LoadID", "text", 1, "", "Unique load line ID"],
-        ["Carrier", "text", 0, "", "Carrier"],
-        ["Truck", "text", 0, "", "Truck"],
-        ["Date", "date", 0, "", "Loading date"],
-        ["Loading", "time", 0, "", "Loading time"],
-        ["Dock", "text", 0, "", "Dock"],
-        ["OrderID", "text", 0, "Orders.OrderID", "Order on the truck", ["Order"]],
-        ["ClientID", "text", 0, "Clients.ClientID", "Client", ["Client ID"]],
-        ["Pallets", "int", 0, "", "Number of pallets"]
+        ["ZoneID", "text", 1, "", "Zone ID"], ["Name", "text", 1, "", "Zone name"], ["Rule", "text", 1, "", "SEGMENT:MASK, e.g. HIGH:9"], ["Description", "text", 0, "", "Description"]
       ] },
 
-    { "name": "Tasks", "modules": ["training", "comms"], "key": "TaskID", "prefix": "TSK", "audit": true,
-      "desc": "Every task: Sector check, Communication and imported logs land in the same table, so every KPI sees all of them.",
+    { "name": "Tasks", "modules": ["training", "comms"], "key": "TaskID", "prefix": "TSK",
+      "desc": "Every task: Sector check (SECTOR), rep2 (COMMS) and imported weekly logs (LOG).",
       "aliases": ["Zadaci"],
       "cols": [
         ["TaskID", "text", 1, "", "Unique task ID"],
         ["ShiftDay", "date", 0, "", "Shift day (a shift that starts at 16:00 keeps its date after midnight)"],
         ["Week", "text", 0, "", "Week, e.g. 2026-W49 (or the sheet name of an old weekly log)"],
         ["Day", "text", 0, "", "Weekday, e.g. Friday"],
-        ["Origin", "text", 0, "", "SECTOR (Sector check) / COMMS (Communication) / LOG (imported log)"],
-        ["RackID", "text", 0, "Racks.RackID", "Rack / sector, e.g. D14"],
-        ["LocationID", "text", 0, "Locations.LocationID", "Location (empty when only the sector is known)"],
-        ["Type", "text", 0, "", "REPL / MOVE / CHECK"],
+        ["Origin", "text", 0, "", "SECTOR / COMMS / LOG"],
+        ["RackID", "text", 0, "", "Sector, e.g. D14"],
+        ["LocationID", "text", 0, "", "Location (empty when only the sector is known)"],
+        ["Type", "text", 0, "", "REPL"],
         ["Source", "text", 0, "", "System / Picker (who asked for it)"],
         ["PickerNo", "text", 0, "", "Picker name or number"],
-        ["RequestedBy", "text", 0, "Users.UserID", "User who posted the task (Communication)"],
+        ["RequestedBy", "text", 0, "Users.UserID", "User who posted the task (rep2)"],
         ["UserID", "text", 0, "Users.UserID", "Who did the task"],
         ["Status", "text", 0, "", "WAITING / PROGRESS / DONE / PARTIAL / NOTDONE / FULL (FULL = location was already full)"],
         ["Qty", "int", 0, "", "Pieces the picker needs"],
         ["Posted", "datetime", 0, "", "When the task was posted"],
-        ["Start", "datetime", 0, "", "Work started (accepted / sector tapped)"],
+        ["Start", "datetime", 0, "", "Work started"],
         ["End", "datetime", 0, "", "Work finished"],
         ["Resets", "int", 0, "", "How often the task went back to waiting"],
         ["Note", "text", 0, "", "Free text"]
       ] },
     { "name": "TaskLog", "modules": ["comms"], "key": "LogID", "prefix": "LOG",
-      "desc": "Every step of every task: posted, accepted, reset, finished.",
-      "aliases": ["Povijest zadataka"],
+      "desc": "Steps of tasks: posted, accepted, reset, finished.",
       "cols": [
-        ["LogID", "text", 1, "", "Unique log ID"],
-        ["TaskID", "text", 1, "Tasks.TaskID", "Task"],
-        ["Event", "text", 1, "", "POST / ACCEPT / RESET / DONE / PARTIAL / NOTDONE / FULL / UNDO"],
-        ["UserID", "text", 0, "Users.UserID", "Who did it"],
-        ["At", "datetime", 1, "", "When"],
-        ["Note", "text", 0, "", "Free text"]
+        ["LogID", "text", 1, "", "Unique log ID"], ["TaskID", "text", 1, "Tasks.TaskID", "Task"], ["Event", "text", 1, "", "POST / ACCEPT / RESET / DONE"],
+        ["UserID", "text", 0, "Users.UserID", "Who did it"], ["At", "datetime", 1, "", "When"], ["Note", "text", 0, "", "Free text"]
       ] },
-    { "name": "Notes", "modules": ["comms"], "key": "NoteID", "prefix": "NOT", "audit": true,
-      "desc": "Messages about a location or a task.",
-      "aliases": ["Biljeske", "Bilješke", "Poruke"],
+    { "name": "Notes", "modules": ["comms"], "key": "NoteID", "prefix": "NOT",
+      "desc": "rep2 notes about a location.", "aliases": ["Biljeske", "Bilješke", "Poruke"],
       "cols": [
-        ["NoteID", "text", 1, "", "Unique note ID"],
-        ["LocationID", "text", 0, "Locations.LocationID", "Location"],
-        ["TaskID", "text", 0, "Tasks.TaskID", "Task"],
-        ["UserID", "text", 0, "Users.UserID", "Author"],
-        ["Text", "text", 1, "", "Message"]
-      ] },
-    { "name": "KPI", "modules": ["training"], "key": "KPIID", "prefix": "KPI",
-      "desc": "KPI definitions: what is counted, from which table, and the target.",
-      "cols": [
-        ["KPIID", "text", 1, "", "Unique KPI ID"],
-        ["Name", "text", 1, "", "KPI name"],
-        ["Table", "text", 0, "", "Source table, e.g. Tasks"],
-        ["Measure", "text", 0, "", "COUNT / AVG_MIN / SUM / COST"],
-        ["Filter", "text", 0, "", "e.g. Status=DONE,PARTIAL,NOTDONE,FULL"],
-        ["Target", "number", 0, "", "Target value"],
-        ["Per", "text", 0, "", "SHIFT / HOUR / DAY / WEEK / TASK"],
-        ["Unit", "text", 0, "", "Unit shown next to the value"],
-        ["Note", "text", 0, "", "Free text"]
-      ] },
-    { "name": "Shifts", "modules": ["training"], "key": "ShiftID", "prefix": "SHF",
-      "desc": "Shift times and breaks.",
-      "aliases": ["Smjene"],
-      "cols": [
-        ["ShiftID", "text", 1, "", "Unique shift ID"],
-        ["Name", "text", 1, "", "Shift name"],
-        ["Start", "time", 0, "", "Start time"],
-        ["WorkHours", "number", 0, "", "Working hours without breaks"],
-        ["Breaks", "text", 0, "", "Breaks in minutes, e.g. 15-30-15"],
-        ["DayResetAt", "time", 0, "", "When a new shift day starts"],
-        ["Note", "text", 0, "", "Free text"]
+        ["NoteID", "text", 1, "", "Unique note ID"], ["LocationID", "text", 0, "", "Location"], ["UserID", "text", 0, "Users.UserID", "Author"],
+        ["Text", "text", 1, "", "Message"], ["CreatedAt", "datetime", 0, "", "When"]
       ] },
 
-    { "name": "Places", "modules": ["places"], "key": "PlaceID", "prefix": "PLC", "audit": true,
-      "desc": "Warehouses, coffeeshops and stations for the map and routes.",
-      "aliases": ["Mjesta"],
+    { "name": "Favorites", "modules": ["places"], "key": "ShopID",
+      "desc": "g4r2o0w: favourite coffeeshops.", "aliases": ["Omiljeni"],
       "cols": [
-        ["PlaceID", "text", 1, "", "Unique place ID"],
-        ["Type", "text", 1, "", "WAREHOUSE / COFFEESHOP / STATION"],
-        ["Name", "text", 1, "", "Name"],
-        ["City", "text", 0, "", "City"],
-        ["Address", "text", 0, "", "Address"],
-        ["GooglePlaceID", "text", 0, "", "Google place ID (the only Google data kept)"],
-        ["SmokingInside", "text", 0, "", "YES / NO / UNKNOWN (coffeeshops)"],
-        ["Note", "text", 0, "", "Free text"]
+        ["ShopID", "text", 1, "", "Coffeeshop ID (s001… or a new one)"], ["Name", "text", 0, "", "Name"], ["City", "text", 0, "", "City"],
+        ["Address", "text", 0, "", "Address"], ["UserID", "text", 0, "Users.UserID", "Who added it"], ["CreatedAt", "datetime", 0, "", "When"]
       ] },
-    { "name": "Reviews", "modules": ["places"], "key": "ReviewID", "prefix": "REV", "audit": true,
-      "desc": "Own reviews of places.",
-      "aliases": ["Recenzije"],
+    { "name": "Reviews", "modules": ["places"], "key": "ReviewID",
+      "desc": "g4r2o0w: own reviews (rating 1–5 = the leaf).", "aliases": ["Recenzije"],
       "cols": [
-        ["ReviewID", "text", 1, "", "Unique review ID"],
-        ["PlaceID", "text", 1, "Places.PlaceID", "Place"],
-        ["UserID", "text", 0, "Users.UserID", "Author"],
-        ["Rating", "int", 0, "", "1-5"],
-        ["Text", "text", 0, "", "Review"]
+        ["ReviewID", "text", 1, "", "Unique review ID"], ["ShopID", "text", 1, "", "Coffeeshop ID"], ["User", "text", 0, "", "User name"],
+        ["Rating", "int", 0, "", "1–5"], ["Text", "text", 0, "", "Review"], ["SmokeInside", "text", 0, "", "yes / no / empty"], ["CreatedAt", "datetime", 0, "", "When"]
       ] },
-    { "name": "Routes", "modules": ["places"], "key": "RouteID", "prefix": "RTE",
-      "desc": "Saved routes between places, e.g. between warehouses.",
-      "aliases": ["Rute"],
+    { "name": "Places", "modules": ["places"], "key": "ShopID",
+      "desc": "g4r2o0w: coffeeshops added by users (the 565 from the list are in the app).", "aliases": ["Mjesta"],
       "cols": [
-        ["RouteID", "text", 1, "", "Unique route ID"],
-        ["FromPlaceID", "text", 1, "Places.PlaceID", "Start"],
-        ["ToPlaceID", "text", 1, "Places.PlaceID", "Destination"],
-        ["Mode", "text", 0, "", "WALK / BIKE / TRANSIT / CAR"],
-        ["Minutes", "int", 0, "", "Travel time"],
-        ["Note", "text", 0, "", "Free text"]
-      ] },
-
-    { "name": "CostCenters", "modules": ["budget"], "key": "CostCenterID", "prefix": "CC",
-      "desc": "What the warehouse spends money on.",
-      "aliases": ["Mjesta troska", "Mjesta troška"],
-      "cols": [
-        ["CostCenterID", "text", 1, "", "Unique cost centre ID"],
-        ["Name", "text", 1, "", "Name"],
-        ["Kind", "text", 0, "", "FIXED / VARIABLE / LABOR"],
-        ["MonthlyBudget", "number", 0, "", "Planned amount per month"],
-        ["Note", "text", 0, "", "Free text"]
-      ] },
-    { "name": "Budget", "modules": ["budget"], "key": "EntryID", "prefix": "BUD", "audit": true,
-      "desc": "Every cost entry. Fixed costs are marked Paid; unpaid ones carry over to the next month.",
-      "aliases": ["Budzet", "Budžet", "Troskovi", "Troškovi"],
-      "cols": [
-        ["EntryID", "text", 1, "", "Unique entry ID"],
-        ["Date", "date", 1, "", "Date"],
-        ["CostCenterID", "text", 1, "CostCenters.CostCenterID", "Cost centre"],
-        ["ProjectID", "text", 0, "Projects.ProjectID", "Project, if the money goes to one"],
-        ["Description", "text", 0, "", "What it is"],
-        ["Amount", "number", 1, "", "Amount (Settings: Currency)"],
-        ["Paid", "yesno", 0, "", "YES / NO"],
-        ["Note", "text", 0, "", "Free text"]
-      ] },
-    { "name": "Projects", "modules": ["budget"], "key": "ProjectID", "prefix": "PRJ",
-      "desc": "Investments the warehouse saves money for.",
-      "aliases": ["Projekti"],
-      "cols": [
-        ["ProjectID", "text", 1, "", "Unique project ID"],
-        ["Name", "text", 1, "", "Name"],
-        ["Budget", "number", 0, "", "Planned amount"],
-        ["Status", "text", 0, "", "PLANNED / ACTIVE / DONE"],
-        ["Note", "text", 0, "", "Free text"]
+        ["ShopID", "text", 1, "", "Coffeeshop ID"], ["City", "text", 1, "", "City"], ["Name", "text", 1, "", "Name"], ["Address", "text", 0, "", "Address"],
+        ["SmokeInside", "text", 0, "", "yes / no / empty"], ["GooglePlaceID", "text", 0, "", "Google place ID (the only Google data kept)"],
+        ["AddedBy", "text", 0, "", "User name"], ["CreatedAt", "datetime", 0, "", "When"]
       ] }
   ]
 };
