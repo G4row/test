@@ -400,6 +400,12 @@ input.invalid { border-color: var(--danger); }
 .m2box .rt { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--line-dim); }
 /* a finished task: details and [EDIT] */
 .recent li.click { cursor: pointer; }
+button.cnt { font-family: var(--mono); background: transparent; cursor: pointer; min-height: 30px; vertical-align: middle; }
+button.cnt[aria-expanded="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.hint button.lnk { font: inherit; color: var(--accent); background: none; border: 0; padding: 4px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.recent li.rec-day { display: flex; justify-content: space-between; padding: 7px 14px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); background: var(--hover); }
+.rec-bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px 4px; }
+.rec-bar button[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
 @media (hover: hover) { .recent li.click:hover { background: var(--hover); } }
 .td { display: grid; grid-template-columns: 96px minmax(0, 1fr); font-size: 13px; }
 .td > span { display: flex; align-items: center; min-height: 40px; padding: 6px 0; border-bottom: 1px solid var(--line-dim); }
@@ -826,7 +832,9 @@ tfoot td { color: var(--white); font-weight: 500; border-top: 1px solid var(--li
       m2_real: 'Real target · {h} − {d}', m2_real_s: '÷ {p} per point', m2_none: 'No points in this choice: no task has a bulk location.',
       v_hour: 'Hour', v_day: 'Day', leg_tl: 'per day', leg_more: '+{n} more days',
       rk_avg_t: '⌀ time per task', rk_avg_c: '⌀ colli per location', rk_locs: 'Locations', rk_whole: '{s} · whole rack', rk_sec: '{s} · sector {b}',
-      rk_day_l: 'Locations per day', rk_day_c: 'Colli per day', rk_in: 'on {n} days', rk_ok: 'on target {t}', rk_low: 'below target {t}', col_date: 'Date', rk_sec_aria: 'Sector in the rack'
+      rk_day_l: 'Locations per day', rk_day_c: 'Colli per day', rk_in: 'on {n} days', rk_ok: 'on target {t}', rk_low: 'below target {t}', col_date: 'Date', rk_sec_aria: 'Sector in the rack',
+      rec_show_all: 'Show all {n} entries of this shift', rec_more: '{n} more this shift — show all', rec_less: 'Show only the last 6',
+      rec_shift_t: 'All entries this shift', rec_all_t: 'All entries, all days', rec_shift: 'This shift ({n})', rec_alldays: 'All days ({n})'
     },
     nl: {
       app: 'Sectorcontrole', language: 'Taal', name: 'Je naam', name_ph: 'Naam', name_err: 'Vul je naam in om te starten.',
@@ -904,7 +912,9 @@ tfoot td { color: var(--white); font-weight: 500; border-top: 1px solid var(--li
       m2_real: 'Echt target · {h} − {d}', m2_real_s: '÷ {p} per punt', m2_none: 'Geen punten in deze keuze: geen taak heeft een bulklocatie.',
       v_hour: 'Uur', v_day: 'Dag', leg_tl: 'per dag', leg_more: '+{n} dagen meer',
       rk_avg_t: '⌀ tijd per taak', rk_avg_c: '⌀ colli per locatie', rk_locs: 'Locaties', rk_whole: '{s} · hele rek', rk_sec: '{s} · sector {b}',
-      rk_day_l: 'Locaties per dag', rk_day_c: 'Colli per dag', rk_in: 'op {n} dagen', rk_ok: 'op target {t}', rk_low: 'onder target {t}', col_date: 'Datum', rk_sec_aria: 'Sector in het rek'
+      rk_day_l: 'Locaties per dag', rk_day_c: 'Colli per dag', rk_in: 'op {n} dagen', rk_ok: 'op target {t}', rk_low: 'onder target {t}', col_date: 'Datum', rk_sec_aria: 'Sector in het rek',
+      rec_show_all: 'Toon alle {n} regels van deze dienst', rec_more: 'Nog {n} deze dienst — toon alles', rec_less: 'Toon alleen de laatste 6',
+      rec_shift_t: 'Alle regels deze dienst', rec_all_t: 'Alle regels, alle dagen', rec_shift: 'Deze dienst ({n})', rec_alldays: 'Alle dagen ({n})'
     },
     hr: {
       app: 'Provjera sektora', language: 'Jezik', name: 'Tvoje ime', name_ph: 'Ime', name_err: 'Upiši ime za početak.',
@@ -982,7 +992,9 @@ tfoot td { color: var(--white); font-weight: 500; border-top: 1px solid var(--li
       m2_real: 'Realni target · {h} − {d}', m2_real_s: '÷ {p} po bodu', m2_none: 'U ovom odabiru nema bodova: nijedan zadatak nema bulk lokaciju.',
       v_hour: 'Sat', v_day: 'Dan', leg_tl: 'po danu', leg_more: '+{n} dana više',
       rk_avg_t: '⌀ vrijeme po zadatku', rk_avg_c: '⌀ colli po lokaciji', rk_locs: 'Lokacija', rk_whole: '{s} · cijeli rack', rk_sec: '{s} · sektor {b}',
-      rk_day_l: 'Lokacija po danu', rk_day_c: 'Colli po danu', rk_in: 'u {n} dana', rk_ok: 'na targetu {t}', rk_low: 'ispod targeta {t}', col_date: 'Datum', rk_sec_aria: 'Sektor u racku'
+      rk_day_l: 'Lokacija po danu', rk_day_c: 'Colli po danu', rk_in: 'u {n} dana', rk_ok: 'na targetu {t}', rk_low: 'ispod targeta {t}', col_date: 'Datum', rk_sec_aria: 'Sektor u racku',
+      rec_show_all: 'Prikaži svih {n} unosa u ovoj smjeni', rec_more: 'U smjeni još: {n} — prikaži sve', rec_less: 'Prikaži samo zadnjih 6',
+      rec_shift_t: 'Svi unosi u ovoj smjeni', rec_all_t: 'Svi unosi, svi dani', rec_shift: 'Ova smjena ({n})', rec_alldays: 'Svi dani ({n})'
     }
   };
 
@@ -998,6 +1010,7 @@ tfoot td { color: var(--white); font-weight: 500; border-top: 1px solid var(--li
   let anWeeks = null, anDows = null;   // Analytics: weeks ['2026-W50', …] or '*' = all; weekdays [0–6] (Mon–Sun) or '*' = all; null = automatic
   let ed = null;                        // a finished task being changed in its details pop-up
   let MDD = {}, mddOpenId = null;       // matrix drop-down lists: id → { items(), pick(v), multi, grid, right }
+  let recMode = '';   // '' = last 6 · 'shift' = whole shift · 'all' = all days (not stored)
   let ui = { tab: 'ov', secSort: { k: 'name', d: 1 }, tblSort: { k: 'k', d: 1 }, coSort: { k: 'name', d: 1 }, trSpd: 60, model: '1' };
 
   /* ---------- helpers ---------- */
@@ -1280,17 +1293,37 @@ tfoot td { color: var(--white); font-weight: 500; border-top: 1px solid var(--li
       const strip = n ? `<span class="strip">${ST.map(st => { const c = list.filter(r => r.st === st).length; return c ? `<i style="flex:${c};background:${COL[st]}"></i>` : ''; }).join('')}</span>` : '';
       return `<button type="button" class="sec ${n ? 'has' : ''}" data-act="sec" data-s="${s}" aria-label="${s} · ${esc(t('n_today', { n }))}"><b>${s}</b><span class="n">${n ? esc(t('n_today', { n })) : '—'}</span>${strip}</button>`;
     }).join('');
-    const recent = tr.slice(-6).reverse();
+    if (recMode === 'all' && !rows.length) recMode = '';
+    if (recMode === 'shift' && tr.length <= 6) recMode = '';
+    const liHTML = r => `<li class="click" data-act="task" data-id="${esc(r.id)}" role="button" tabindex="0"><span class="loc-tag">${esc(r.loc)}</span>${stPill(r.st)}${byHTML(r.by)}<span class="dur">${isTimed(r) ? mmss(dur(r)) : ''}</span><button type="button" class="btn btn-xs btn-danger" data-act="del" data-id="${esc(r.id)}" aria-label="${esc(t('delete'))}" title="${esc(t('delete'))}">✕</button></li>`;
+    let list = '';
+    if (recMode === 'all') {
+      const g = new Map();
+      rows.forEach((r, i) => { const k = keyOf(r); if (!g.has(k)) g.set(k, []); g.get(k).push([r, i]); });
+      list = [...g.keys()].sort(keyCmp).reverse().map(k => {
+        const a = g.get(k).sort((x, y) => (x[0].start != null && y[0].start != null ? y[0].start - x[0].start : y[1] - x[1]));
+        return `<li class="rec-day"><span>${esc(keyLabel(k))}</span><span>${a.length}</span></li>` + a.map(x => liHTML(x[0])).join('');
+      }).join('');
+    } else {
+      list = (recMode === 'shift' ? tr.slice() : tr.slice(-6)).reverse().map(liHTML).join('');
+    }
+    const cntBtn = tr.length > 6 ? `<button type="button" class="cnt" data-act="recall" data-v="shift" aria-expanded="${recMode === 'shift'}" aria-label="${esc(t('rec_show_all', { n: tr.length }))}">${tr.length} ${recMode === 'shift' ? '▴' : '▾'}</button>` : `<span class="cnt">${tr.length}</span>`;
+    const allBtn = rows.length > tr.length ? ' · ' + `<button type="button" class="lnk" data-act="recall" data-v="all" aria-expanded="${recMode === 'all'}">${esc(t('all_total', { n: rows.length }))}</button>` : '';
+    const shiftHint = tr.length > 6 ? `<button type="button" class="lnk" data-act="recall" data-v="shift" aria-expanded="${recMode === 'shift'}">${esc(t('today_total', { n: tr.length }))}</button>` : esc(t('today_total', { n: tr.length }));
+    const bar = recMode && rows.length > tr.length ? `<div class="rec-bar">
+          <button type="button" class="btn btn-xs" data-act="recall" data-v="shift" aria-pressed="${recMode === 'shift'}">${esc(t('rec_shift', { n: tr.length }))}</button>
+          <button type="button" class="btn btn-xs" data-act="recall" data-v="all" aria-pressed="${recMode === 'all'}">${esc(t('rec_alldays', { n: rows.length }))}</button></div>` : '';
+    const empty = recMode === 'all' ? !rows.length : !tr.length;
     $('main').innerHTML = `<div class="day-line"><h1 class="display">${esc(dayLabel(dayOfIso(curShift())))}</h1>
-        <span class="hint">${esc(t('today_total', { n: tr.length }))}${rows.length > tr.length ? ' · ' + esc(t('all_total', { n: rows.length })) : ''}</span></div>
+        <span class="hint">${shiftHint}${allBtn}</span></div>
       <p class="kicker" style="margin-bottom:10px">&gt; ${esc(t('tap_sector'))}</p>
       <div class="sectors">${grid}</div>
       ${legendHTML()}
-      <section class="card" style="margin-top:18px"><h2>${esc(t('recent'))} <span class="cnt">${tr.length}</span></h2>
-        ${recent.length
-          ? `<ul class="recent">${recent.map(r => `<li class="click" data-act="task" data-id="${esc(r.id)}" role="button" tabindex="0"><span class="loc-tag">${esc(r.loc)}</span>${stPill(r.st)}${byHTML(r.by)}<span class="dur">${isTimed(r) ? mmss(dur(r)) : ''}</span><button type="button" class="btn btn-xs btn-danger" data-act="del" data-id="${esc(r.id)}" aria-label="${esc(t('delete'))}" title="${esc(t('delete'))}">✕</button></li>`).join('')}</ul>
-             ${tr.length > 6 ? `<button type="button" class="link more" data-act="go" data-to="an">${esc(t('more_in_an', { n: tr.length - 6 }))}</button>` : ''}`
-          : `<p class="empty">${esc(t('recent_empty'))}</p>`}
+      <section class="card" id="recCard" style="margin-top:18px"><h2>${esc(t(recMode === 'all' ? 'rec_all_t' : recMode === 'shift' ? 'rec_shift_t' : 'recent'))} ${recMode === 'all' ? `<span class="cnt">${rows.length}</span>` : cntBtn}</h2>
+        ${bar}
+        ${empty ? `<p class="empty">${esc(t('recent_empty'))}</p>` : `<ul class="recent">${list}</ul>`}
+        ${recMode ? `<button type="button" class="link more" data-act="recall" data-v="">${esc(t('rec_less'))}</button>`
+          : tr.length > 6 ? `<button type="button" class="link more" data-act="recall" data-v="shift">${esc(t('rec_more', { n: tr.length - 6 }))}</button>` : ''}
       </section>`;
   }
 
@@ -2754,6 +2787,14 @@ tfoot td { color: var(--white); font-weight: 500; border-top: 1px solid var(--li
       case 'mddpick': mddPick(el.dataset.id, v); break;
       case 'model': if (v === '1' || v === '2') { ui.model = v; store(); renderAn(); } break;
       case 'task': taskDlg(el.dataset.id, false); break;
+      case 'recall': {
+        recMode = recMode === v ? '' : (v === 'shift' || v === 'all' ? v : '');
+        renderEntry();
+        const c = $('recCard'), tb = $('topbar');
+        if (c) { const top = tb && getComputedStyle(tb).position !== 'static' ? tb.getBoundingClientRect().bottom : 0;
+          window.scrollTo({ top: Math.max(0, scrollY + c.getBoundingClientRect().top - top - 8), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+        break;
+      }
       case 'tedit': taskDlg(el.dataset.id, !ed); break;
       case 'esave': taskSave(); break;
       case 'eby':

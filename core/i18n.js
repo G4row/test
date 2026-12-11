@@ -1,4 +1,4 @@
-/* WSK Toolbox — languages. The language is chosen only on the sign-in screen;
+/* WSK Toolbox — languages. The language is chosen on the sign-in screen (later: the globe next to ≡);
    every other page uses the stored choice. Missing keys fall back to English. */
 (function () {
   'use strict';
